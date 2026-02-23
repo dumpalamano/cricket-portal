@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Player Portal · U16–U18 Cricket County</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .user-info { display: flex; align-items: center; gap: 10px; }
+  .user-name { font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 0.5px; }
+  .countdown-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .cd-card { background: var(--navy-mid); border: 1px solid var(--slate); border-radius: var(--radius); padding: 16px; text-align: center; }
+  .cd-card.exam { border-top: 3px solid var(--red); }
+  .cd-card.season { border-top: 3px solid var(--green-light); }
+  .cd-num { font-family: 'Oswald', sans-serif; font-size: 42px; font-weight: 700; line-height: 1; }
+  .cd-card.exam .cd-num { color: var(--red); }
+  .cd-card.season .cd-num { color: var(--green-light); }
+  .cd-label { font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--mid); margin-top: 4px; }
+  .cd-sub { font-size: 11px; color: var(--mid); font-style: italic; margin-top: 4px; }
+  .phase-selector { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .phase-pill {
+    font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: 0.5px;
+    padding: 6px 14px; border-radius: 20px; cursor: pointer; transition: var(--transition);
+    border: 1px solid var(--slate); color: var(--mid); background: var(--navy-mid);
+  }
+  .phase-pill:hover { border-color: var(--gold); color: var(--cream); }
+  .phase-pill.active { border-color: var(--gold); color: var(--gold); background: rgba(200,168,75,0.12); }
+  .phase-content { display: none; animation: fadeUp 0.3s ease; }
+  .phase-content.active { display: block; }
+  .phase-tip { background: rgba(200,168,75,0.1); border-left: 3px solid var(--gold); padding: 10px 14px; border-radius: 0 6px 6px 0; font-size: 13px; color: var(--cream); margin-bottom: 20px; }
+
+  /* Subjects */
+  .subjects-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; background: #0a1b30; border: 1px solid var(--slate); border-radius: var(--radius); padding: 14px 16px; }
+  .subj-input-wrap { display: flex; gap: 8px; flex: 1; min-width: 180px; }
+  .subject-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .subject-chip { display: flex; align-items: center; gap: 6px; background: var(--navy-mid); border: 1px solid var(--slate); border-radius: 20px; padding: 6px 14px; font-family: 'Oswald', sans-serif; font-size: 12px; letter-spacing: 0.5px; cursor: pointer; transition: var(--transition); color: var(--mid); }
+  .subject-chip:hover { border-color: var(--gold); color: var(--cream); }
+  .subject-chip.active { background: rgba(200,168,75,0.12); border-color: var(--gold); color: var(--gold); }
+  .chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .chip-remove { background: none; border: none; color: inherit; cursor: pointer; font-size: 14px; padding: 0; opacity: 0.6; line-height: 1; }
+  .chip-remove:hover { opacity: 1; color: var(--red); }
+  .subject-plan-container { display: none; animation: fadeUp 0.3s ease; }
+  .subject-plan-container.active { display: block; }
+  .subject-plan-header { background: linear-gradient(135deg, #0f2540, #0f2530); border: 1px solid var(--slate); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .subject-plan-name { font-family: 'Oswald', sans-serif; font-size: 24px; font-weight: 700; }
+  .subject-plan-meta { font-size: 13px; color: var(--mid); font-style: italic; margin-top: 6px; line-height: 1.5; }
+  .subject-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .subject-tag { background: rgba(200,168,75,0.15); color: var(--gold); border: 1px solid rgba(200,168,75,0.3); border-radius: 4px; padding: 2px 8px; font-family: 'Oswald', sans-serif; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .plan-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 540px) { .plan-sections { grid-template-columns: 1fr; } }
+  .plan-section { background: var(--navy-mid); border: 1px solid var(--slate); border-radius: var(--radius); padding: 16px; }
+  .plan-section-title { font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 600; color: var(--gold); letter-spacing: 0.5px; margin-bottom: 10px; text-transform: uppercase; }
+  .plan-list { list-style: none; }
+  .plan-list li { font-size: 12.5px; color: #c8d0de; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; gap: 6px; }
+  .plan-list li:last-child { border-bottom: none; }
+  .plan-list li::before { content: '›'; color: var(--gold); flex-shrink: 0; }
+  .no-subject-state { text-align: center; padding: 40px; color: var(--mid); }
+  .no-subject-state .big { font-size: 44px; margin-bottom: 10px; }
+
+  /* Checklist */
+  .cl-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; background: #0a1b30; border: 1px solid var(--slate); border-radius: var(--radius); padding: 14px 16px; }
+  .cl-toolbar-left { flex: 1; }
+  .week-label-text { font-family: 'Oswald', sans-serif; font-size: 16px; color: var(--cream); }
+  .week-sub-text { font-size: 11px; color: var(--mid); margin-top: 2px; }
+  .save-indicator { font-family: 'Oswald', sans-serif; font-size: 10px; color: var(--green-light); letter-spacing: 1px; opacity: 0; transition: opacity 0.5s; }
+  .save-indicator.show { opacity: 1; }
+
+  /* Modal */
+  .modal-select { width: 100%; background: #0b1f3a; border: 1px solid var(--slate); color: var(--cream); border-radius: var(--radius-sm); padding: 10px 12px; font-family: 'Source Serif 4', serif; font-size: 13px; outline: none; margin-bottom: 14px; cursor: pointer; }
+
+  footer { text-align: center; padding: 20px; font-size: 11px; color: #3a4f6b; font-style: italic; border-top: 1px solid var(--slate); margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading-overlay" style="position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:16px">
+  <div class="spin-ring"></div>
+  <div style="font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:2px;color:var(--mid);text-transform:uppercase">Loading your portal…</div>
+</div>
+
+<header class="site-header">
+  <div class="header-brand">
+    <div class="header-icon">🏏</div>
+    <div>
+      <div class="header-title">U16–U18 <span>Cricket County</span></div>
+      <div class="header-sub">Player Performance Portal</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="role-chip role-player">Player</span>
+    <div class="user-info" id="user-info">
+      <div class="avatar-placeholder" id="user-avatar">?</div>
+      <span class="user-name" id="user-name">—</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="signOut()">Sign out</button>
+  </div>
+</header>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="showTab('overview',this)">Overview<small>My Season</small></button>
+  <button class="tab-btn" onclick="showTab('phases',this)">Training Phases<small>Plan</small></button>
+  <button class="tab-btn" onclick="showTab('sessions',this)">Daily Sessions<small>Templates</small></button>
+  <button class="tab-btn" onclick="showTab('subjects',this)">My Subjects<small>Study Plans</small></button>
+  <button class="tab-btn" onclick="showTab('checklist',this)">Checklist<small>Track It</small></button>
+</nav>
+
+<div class="main">
+
+  <!-- Countdown -->
+  <div class="countdown-row">
+    <div class="cd-card exam"><div class="cd-num" id="exam-days">—</div><div class="cd-label">Days to GCSEs</div><div class="cd-sub">First paper ~12 May 2025</div></div>
+    <div class="cd-card season"><div class="cd-num" id="season-days">—</div><div class="cd-label">Days to Season</div><div class="cd-sub">County season opens June</div></div>
+  </div>
+
+  <!-- ── OVERVIEW ── -->
+  <div class="tab-panel active" id="tab-overview">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+      <div>
+        <div class="section-title" style="border:none;padding:0;margin:0">My Current Phase</div>
+        <div id="current-phase-display" style="margin-top:6px"></div>
+      </div>
+      <div>
+        <label class="form-label">Update my phase</label>
+        <select class="form-select" id="phase-select" style="width:auto" onchange="updateMyPhase(this.value)">
+          <option value="1">Phase 1 — Foundation (Now → April)</option>
+          <option value="2">Phase 2 — Intensify (April → May)</option>
+          <option value="3">Phase 3 — Exam Mode (May)</option>
+          <option value="4">Phase 4 — Cricket Season (June+)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box gold-top"><div class="cd-num" id="ov-pct" style="font-size:36px">—</div><div class="cd-label">Week Progress</div><div class="cd-sub">checklist completion</div></div>
+      <div class="stat-box green-top"><div class="cd-num" id="ov-done" style="font-size:36px">—</div><div class="cd-label">Tasks Done</div><div class="cd-sub">this week</div></div>
+      <div class="stat-box red-top"><div class="cd-num" id="ov-left" style="font-size:36px">—</div><div class="cd-label">Tasks Left</div><div class="cd-sub">to hit 80%+</div></div>
+      <div class="stat-box purple-top"><div class="cd-num" id="ov-subj" style="font-size:36px">—</div><div class="cd-label">Subjects</div><div class="cd-sub">being tracked</div></div>
+    </div>
+
+    <div class="section-title">Weekly Progress</div>
+    <div class="progress-wrap" style="margin-bottom:24px">
+      <div class="progress-row"><span>Checklist Completion</span><span id="ov-pct-label">0%</span></div>
+      <div class="progress-bar" style="height:12px"><div class="progress-fill fill-gold" id="ov-progress-fill" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--mid);margin-top:6px;font-style:italic">Target: 80% or above each week</div>
+    </div>
+
+    <div class="alert alert-gold">🎯 <strong>Athlete's edge:</strong> Your cricket mental skills — box breathing, focus routines, pressure performance — are exactly the same skills that win exams. Use them.</div>
+  </div>
+
+  <!-- ── PHASES ── -->
+  <div class="tab-panel" id="tab-phases">
+    <div class="phase-selector">
+      <div class="phase-pill active" onclick="showPhaseContent(1,this)">1 · Foundation</div>
+      <div class="phase-pill" onclick="showPhaseContent(2,this)">2 · Intensify</div>
+      <div class="phase-pill" onclick="showPhaseContent(3,this)">3 · Exam Mode</div>
+      <div class="phase-pill" onclick="showPhaseContent(4,this)">4 · Cricket Season</div>
+    </div>
+
+    <!-- Phase 1 -->
+    <div class="phase-content active" id="pc-1">
+      <div class="phase-tip">🎯 <strong>Now → End of April</strong> — Build the habits. 45 mins every day beats 3 hours once a week.</div>
+      <div class="section-title">Weekly Structure</div>
+      <div class="week-grid">
+        <div class="day-card"><div class="day-name">Mon</div><div class="day-pills"><span class="pill study">English 30m</span><span class="pill fitness">Fitness 20m</span></div></div>
+        <div class="day-card"><div class="day-name">Tue</div><div class="day-pills"><span class="pill cricket">Batting drills</span><span class="pill study">Reading 15m</span></div></div>
+        <div class="day-card"><div class="day-name">Wed</div><div class="day-pills"><span class="pill study">English 30m</span><span class="pill cricket">Mental game</span></div></div>
+        <div class="day-card"><div class="day-name">Thu</div><div class="day-pills"><span class="pill cricket">Academy</span><span class="pill study">Vocab 15m</span></div></div>
+        <div class="day-card"><div class="day-name">Fri</div><div class="day-pills"><span class="pill study">English 30m</span><span class="pill fitness">Agility 20m</span></div></div>
+        <div class="day-card"><div class="day-name">Sat</div><div class="day-pills"><span class="pill cricket">Long session</span><span class="pill fitness">Fielding</span></div></div>
+        <div class="day-card"><div class="day-name">Sun</div><div class="day-pills"><span class="pill rest">Active rest</span><span class="pill study">Light read</span></div></div>
+      </div>
+      <div class="sessions-grid">
+        <div class="session-card study-card"><div class="session-header"><div class="session-name">📚 English GCSE</div><div class="session-time">30 min/day</div></div><ul class="session-items"><li>Read 20 mins daily — novels, news, anything</li><li>Learn 5 new vocabulary words each week</li><li>Practice one PEEL paragraph per session</li><li>Build a quote bank from set texts now</li></ul></div>
+        <div class="session-card cricket-card"><div class="session-header"><div class="session-name">🏏 Batting Technique</div><div class="session-time">3x/week</div></div><ul class="session-items"><li>Shadow batting — 100 perfect drives in mirror</li><li>Throwdowns or ball machine work at Academy</li><li>Record yourself from side-on once a week</li><li>One technical focus per 2-week block</li></ul></div>
+        <div class="session-card fitness-card"><div class="session-header"><div class="session-name">⚡ Fielding & Fitness</div><div class="session-time">3x/week 20 min</div></div><ul class="session-items"><li>Cone agility: T-drill, 5-10-5, shuttle runs</li><li>Ground fielding: 50 pick-up and throw reps</li><li>Speed work: 20m sprint x 8 with full rest</li><li>Core stability: plank series, lateral lunges</li></ul></div>
+        <div class="session-card mental-card"><div class="session-header"><div class="session-name">🧠 Mental Game</div><div class="session-time">10 min/day</div></div><ul class="session-items"><li>Pre-session routine: same warm-up every time</li><li>Journaling: 3 lines on what you did well</li><li>Visualise your best innings 5 mins before sleep</li><li>Box breathing: 4-4-4-4 before pressure drills</li></ul></div>
+      </div>
+    </div>
+
+    <!-- Phase 2 -->
+    <div class="phase-content" id="pc-2">
+      <div class="phase-tip">🎯 <strong>April → Early May</strong> — Shift to 60/40 study. Every cricket rep has a purpose.</div>
+      <div class="section-title">Weekly Structure</div>
+      <div class="week-grid">
+        <div class="day-card"><div class="day-name">Mon</div><div class="day-pills"><span class="pill study">Study 45m</span><span class="pill fitness">Agility 15m</span></div></div>
+        <div class="day-card"><div class="day-name">Tue</div><div class="day-pills"><span class="pill study">Past paper</span><span class="pill cricket">Batting 20m</span></div></div>
+        <div class="day-card"><div class="day-name">Wed</div><div class="day-pills"><span class="pill study">Study 45m</span><span class="pill cricket">Mental game</span></div></div>
+        <div class="day-card"><div class="day-name">Thu</div><div class="day-pills"><span class="pill cricket">Academy</span><span class="pill study">Review</span></div></div>
+        <div class="day-card"><div class="day-name">Fri</div><div class="day-pills"><span class="pill study">Mock exam Q</span><span class="pill fitness">Sprint work</span></div></div>
+        <div class="day-card"><div class="day-name">Sat</div><div class="day-pills"><span class="pill cricket">Practice game</span><span class="pill study">Light review</span></div></div>
+        <div class="day-card"><div class="day-name">Sun</div><div class="day-pills"><span class="pill rest">Rest</span><span class="pill study">Read 20m</span></div></div>
+      </div>
+      <div class="sessions-grid">
+        <div class="session-card study-card"><div class="session-header"><div class="session-name">📚 Exam Technique</div><div class="session-time">45 min/day</div></div><ul class="session-items"><li>1 timed question under exam conditions per week</li><li>Study mark schemes — what do examiners reward?</li><li>Practise openings that hook within 2 sentences</li><li>Get teacher/parent to mark one response/week</li></ul></div>
+        <div class="session-card cricket-card"><div class="session-header"><div class="session-name">🏏 Match Prep</div><div class="session-time">Focused 30m</div></div><ul class="session-items"><li>Scenario batting: 5th over, 2 down, pace attack</li><li>Rehearse shots you'll need early season</li><li>Review footage from Phase 1 — spot improvements</li><li>Work with coach on pre-season goals</li></ul></div>
+      </div>
+    </div>
+
+    <!-- Phase 3 -->
+    <div class="phase-content" id="pc-3">
+      <div class="phase-tip">🎯 <strong>May Exam Weeks</strong> — Study is primary. Cricket = your mental release. Don't stop — adjust.</div>
+      <div class="week-grid">
+        <div class="day-card" style="border-color:var(--green-light)"><div class="day-name" style="background:var(--green)">Exam day</div><div class="day-pills"><span class="pill study">Light review</span><span class="pill rest">Rest well</span></div></div>
+        <div class="day-card"><div class="day-name">Non-exam</div><div class="day-pills"><span class="pill study">Study 50m</span><span class="pill cricket">Bat 20m</span></div></div>
+        <div class="day-card"><div class="day-name">Sat</div><div class="day-pills"><span class="pill cricket">Academy</span><span class="pill rest">Recharge</span></div></div>
+        <div class="day-card"><div class="day-name">Sun</div><div class="day-pills"><span class="pill rest">Full rest</span><span class="pill study">Light read</span></div></div>
+      </div>
+      <div class="sessions-grid">
+        <div class="session-card study-card"><div class="session-header"><div class="session-name">📚 Exam Day Rules</div><div class="session-time">Non-negotiable</div></div><ul class="session-items"><li>Night before: light review only — no new content</li><li>Morning of exam: quick mind-map of key quotes</li><li>After exam: don't dissect it — move forward</li><li>Sleep 8+ hours — it's part of exam prep</li></ul></div>
+        <div class="session-card mental-card"><div class="session-header"><div class="session-name">🧠 Athlete's Mindset</div><div class="session-time">Daily</div></div><ul class="session-items"><li>Treat each exam like an innings: prepare, execute, move on</li><li>Box breathing before you open the paper</li><li>Physical movement every day — even 20 min walk counts</li><li>Your cricket mental toughness is your exam superpower</li></ul></div>
+      </div>
+    </div>
+
+    <!-- Phase 4 -->
+    <div class="phase-content" id="pc-4">
+      <div class="phase-tip">🏆 <strong>June Onwards</strong> — Exams done. Cricket is the priority. Trust your preparation.</div>
+      <div class="week-grid">
+        <div class="day-card"><div class="day-name">Mon</div><div class="day-pills"><span class="pill cricket">Skill work</span><span class="pill rest">Recovery</span></div></div>
+        <div class="day-card"><div class="day-name">Tue</div><div class="day-pills"><span class="pill cricket">Academy</span><span class="pill fitness">Gym 20m</span></div></div>
+        <div class="day-card"><div class="day-name">Wed</div><div class="day-pills"><span class="pill fitness">Fitness</span><span class="pill cricket">Video review</span></div></div>
+        <div class="day-card"><div class="day-name">Thu</div><div class="day-pills"><span class="pill cricket">Match prep</span><span class="pill rest">Rest well</span></div></div>
+        <div class="day-card"><div class="day-name">Fri</div><div class="day-pills"><span class="pill rest">Light active</span><span class="pill cricket">Visualise</span></div></div>
+        <div class="day-card"><div class="day-name">Sat</div><div class="day-pills"><span class="pill cricket">🏆 Match day</span></div></div>
+        <div class="day-card"><div class="day-name">Sun</div><div class="day-pills"><span class="pill rest">Recovery</span><span class="pill cricket">Review</span></div></div>
+      </div>
+      <div class="sessions-grid">
+        <div class="session-card cricket-card"><div class="session-header"><div class="session-name">🏏 Match Performance</div><div class="session-time">Game focus</div></div><ul class="session-items"><li>Pre-match routine: consistent, short, calming</li><li>Between-ball reset: mark crease, breathe, next ball</li><li>Post-innings: 3 done well, 1 to work on</li><li>Communicate with coaches on development goals</li></ul></div>
+        <div class="session-card fitness-card"><div class="session-header"><div class="session-name">⚡ In-Season Fitness</div><div class="session-time">Maintain</div></div><ul class="session-items"><li>Speed work 2x per week — don't let it drop</li><li>Fielding drills: 15 mins before each session</li><li>Cold shower after hard training days</li><li>Carbs the night before matches, protein after</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SESSIONS ── -->
+  <div class="tab-panel" id="tab-sessions">
+    <div class="section-title">Study Sessions</div>
+    <div class="sessions-grid">
+      <div class="session-card study-card"><div class="session-header"><div class="session-name">📖 Reading & Analysis</div><div class="session-time">30 min</div></div><ul class="session-items"><li>0–5 min: Review yesterday's notes</li><li>5–20 min: Read set text / unseen passage</li><li>20–28 min: Write one PEEL paragraph</li><li>28–30 min: 3 key words/techniques to remember</li></ul></div>
+      <div class="session-card study-card"><div class="session-header"><div class="session-name">✍️ Exam Practice</div><div class="session-time">45 min</div></div><ul class="session-items"><li>0–5 min: Read question, plan in bullet points</li><li>5–35 min: Write response under timed conditions</li><li>35–43 min: Mark using mark scheme</li><li>43–45 min: One improvement for next time</li></ul></div>
+    </div>
+    <div class="section-title">Cricket Sessions</div>
+    <div class="sessions-grid">
+      <div class="session-card cricket-card"><div class="session-header"><div class="session-name">🏏 Home Batting Drill</div><div class="session-time">30 min</div></div><ul class="session-items"><li>0–5 min: Dynamic warm-up + shadow batting</li><li>5–15 min: 100 shadow drives/cuts in mirror</li><li>15–25 min: Throwdowns or wall-ball reaction</li><li>25–30 min: 50 reps of your technical focus shot</li></ul></div>
+      <div class="session-card fitness-card"><div class="session-header"><div class="session-name">⚡ Fielding Fitness</div><div class="session-time">20 min</div></div><ul class="session-items"><li>0–3 min: Dynamic stretch + skips</li><li>3–10 min: T-drill x 6 sets</li><li>10–16 min: Sprint 20m x 8 (full rest)</li><li>16–20 min: Pop-ups x 20 + low catches x 20</li></ul></div>
+      <div class="session-card mental-card"><div class="session-header"><div class="session-name">🧠 Mental Performance</div><div class="session-time">10 min</div></div><ul class="session-items"><li>2 min: Box breathing (4-4-4-4 x 3)</li><li>5 min: Visualise your best innings</li><li>3 min: Journal — 3 things done well today</li></ul></div>
+      <div class="session-card fitness-card"><div class="session-header"><div class="session-name">🌙 Evening Wind-Down</div><div class="session-time">10 min</div></div><ul class="session-items"><li>Review tomorrow's schedule</li><li>Lay out kit / study materials tonight</li><li>No screens 30 mins before sleep</li><li>8–9 hours sleep — your #1 performance tool</li></ul></div>
+    </div>
+  </div>
+
+  <!-- ── SUBJECTS ── -->
+  <div class="tab-panel" id="tab-subjects">
+    <div class="subjects-bar">
+      <div class="subj-input-wrap">
+        <input class="form-input" id="subject-input" placeholder="Add a subject: Maths, Biology, History, French…" onkeydown="if(event.key==='Enter') addSubject()">
+        <button class="btn btn-primary" onclick="addSubject()">+ Add</button>
+      </div>
+    </div>
+    <div class="subject-chips" id="subject-chips"></div>
+    <div id="subject-plans-area">
+      <div class="no-subject-state" id="no-subject-msg">
+        <div class="big">📚</div>
+        <p>Add your GCSE subjects above to get a personalised study plan for each one. Your subjects sync across devices.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHECKLIST ── -->
+  <div class="tab-panel" id="tab-checklist">
+    <div class="cl-toolbar">
+      <div class="cl-toolbar-left">
+        <div class="week-label-text" id="week-label">Week of —</div>
+        <div class="week-sub-text" id="week-sub">Loading…</div>
+      </div>
+      <div class="flex gap-8 wrap">
+        <span class="save-indicator" id="save-indicator">✓ SAVED</span>
+        <button class="btn btn-ghost btn-sm" onclick="openAddTaskModal()">+ Custom Task</button>
+        <button class="btn btn-secondary btn-sm" onclick="confirmReset()">Reset Week</button>
+      </div>
+    </div>
+    <div class="progress-wrap" style="margin-bottom:20px">
+      <div class="progress-row"><span>Weekly Completion</span><span id="cl-pct">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill fill-gold" id="cl-fill" style="width:0%"></div></div>
+    </div>
+    <div class="cl-grid" id="cl-grid"></div>
+  </div>
+
+</div><!-- /main -->
+
+<footer>U16–U18 Cricket County Players Portal · <span id="footer-name"></span></footer>
+
+<!-- Add Task Modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-title">+ Add Custom Task</div>
+    <label class="form-label">Task description</label>
+    <input class="form-input" id="modal-task-text" style="margin-bottom:12px" placeholder="Task description…" onkeydown="if(event.key==='Enter') confirmAddTask()">
+    <label class="form-label">Add to group</label>
+    <select class="modal-select" id="modal-task-group"></select>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmAddTask()">Add Task</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+<script>
+  initFirebase();
+  let uid, userSubjects = [], userCustomTasks = {}, weekState = {};
+  const weekKey = getWeekKey();
+  let saveTimeout;
+
+  // Countdown
+  const now = new Date();
+  document.getElementById('exam-days').textContent = Math.max(0, Math.ceil((new Date('2025-05-12') - now) / 86400000));
+  document.getElementById('season-days').textContent = Math.max(0, Math.ceil((new Date('2025-06-01') - now) / 86400000));
+
+  // Auth check
+  onAuthReady(async (user, role) => {
+    if (!user) { window.location.href = 'index.html'; return; }
+    if (role === 'admin') { window.location.href = 'admin.html'; return; }
+    if (role === 'parent') { window.location.href = 'parent.html'; return; }
+    uid = user.uid;
+
+    // Update UI
+    document.getElementById('user-name').textContent = user.displayName || user.email.split('@')[0];
+    document.getElementById('footer-name').textContent = user.displayName || '';
+    const av = document.getElementById('user-avatar');
+    if (user.photoURL) { av.innerHTML = `<img class="avatar" src="${user.photoURL}" alt="">`; } 
+    else { av.textContent = (user.displayName || '?')[0].toUpperCase(); }
+
+    await touchLastSeen(uid);
+
+    // Load user data
+    const userData = await getUser(uid);
+    const phase = userData?.phase || 1;
+    document.getElementById('phase-select').value = phase;
+    document.getElementById('current-phase-display').innerHTML = getPhaseBadge(phase);
+
+    // Listen for subjects (real-time)
+    listenSubjects(uid, subjects => {
+      userSubjects = subjects;
+      renderSubjects();
+      renderChecklist();
+    });
+
+    // Listen for checklist (real-time)
+    listenChecklistState(uid, weekKey, state => {
+      weekState = state;
+      renderChecklistUI();
+      updateOverviewStats();
+    });
+
+    userCustomTasks = await loadCustomTasks(uid);
+    document.getElementById('loading-overlay').style.display = 'none';
+
+    // Week label
+    const d = new Date(), day = d.getDay();
+    const mon = new Date(d); mon.setDate(d.getDate() - (day===0?6:day-1));
+    const sun = new Date(mon); sun.setDate(mon.getDate()+6);
+    const fmt = dt => dt.toLocaleDateString('en-GB', {day:'numeric',month:'short'});
+    document.getElementById('week-label').textContent = `Week of ${fmt(mon)} – ${fmt(sun)}`;
+    document.getElementById('week-sub').textContent = 'Progress auto-saves and syncs across devices';
+  });
+
+  // ── Nav ──────────────────────────────────────────────────────
+  function showTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function showPhaseContent(n, pill) {
+    document.querySelectorAll('.phase-content').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.phase-pill').forEach(p => p.classList.remove('active'));
+    document.getElementById('pc-' + n).classList.add('active');
+    pill.classList.add('active');
+  }
+
+  async function updateMyPhase(val) {
+    await updateUserPhase(uid, parseInt(val));
+    document.getElementById('current-phase-display').innerHTML = getPhaseBadge(parseInt(val));
+  }
+
+  // ── Subjects ─────────────────────────────────────────────────
+  const CHIP_COLORS = ['#7c9bde','#52b788','#e8c96a','#e87c82','#c8a84b','#a78bfa','#fb923c','#34d399','#f472b6','#60a5fa'];
+
+  async function addSubject() {
+    const input = document.getElementById('subject-input');
+    const name = input.value.trim();
+    if (!name) return;
+    if (userSubjects.find(s => s.name.toLowerCase() === name.toLowerCase())) { input.value=''; return; }
+    const sid = 'subj_' + Date.now();
+    const data = getSubjectData(name);
+    userSubjects.push({ id: sid, name, color: data.color || CHIP_COLORS[userSubjects.length % CHIP_COLORS.length] });
+    await saveSubjects(uid, userSubjects);
+    input.value = '';
+  }
+
+  async function removeSubject(id, e) {
+    e.stopPropagation();
+    if (!confirm('Remove this subject and its checklist tasks?')) return;
+    userSubjects = userSubjects.filter(s => s.id !== id);
+    await saveSubjects(uid, userSubjects);
+    delete userCustomTasks['subj_' + id];
+    await saveCustomTasks(uid, userCustomTasks);
+  }
+
+  function selectSubject(id) {
+    document.querySelectorAll('.subject-chip').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.subject-plan-container').forEach(p => p.classList.remove('active'));
+    const chip = document.querySelector(`.subject-chip[data-id="${id}"]`);
+    if (chip) chip.classList.add('active');
+    const plan = document.getElementById('splan-' + id);
+    if (plan) plan.classList.add('active');
+    document.getElementById('no-subject-msg').style.display = 'none';
+  }
+
+  function renderSubjects() {
+    const chips = document.getElementById('subject-chips');
+    const area  = document.getElementById('subject-plans-area');
+    area.querySelectorAll('.subject-plan-container').forEach(el => el.remove());
+    chips.innerHTML = '';
+    if (userSubjects.length === 0) { document.getElementById('no-subject-msg').style.display = 'block'; return; }
+    document.getElementById('no-subject-msg').style.display = 'none';
+    document.getElementById('ov-subj').textContent = userSubjects.length;
+
+    userSubjects.forEach(s => {
+      const data = getSubjectData(s.name);
+      const chip = document.createElement('div');
+      chip.className = 'subject-chip'; chip.dataset.id = s.id;
+      chip.innerHTML = `<span class="chip-dot" style="background:${s.color}"></span>${data.emoji} ${s.name}<button class="chip-remove" onclick="removeSubject('${s.id}',event)">×</button>`;
+      chip.addEventListener('click', () => selectSubject(s.id));
+      chips.appendChild(chip);
+
+      const plan = document.createElement('div');
+      plan.className = 'subject-plan-container'; plan.id = 'splan-' + s.id;
+      plan.innerHTML = `
+        <div class="subject-plan-header">
+          <div class="subject-plan-name" style="color:${s.color}">${data.emoji} ${s.name}</div>
+          <div class="subject-plan-meta">${data.overview}</div>
+          <div class="subject-tags">${data.tags.map(t=>`<span class="subject-tag">${t}</span>`).join('')}</div>
+        </div>
+        <div class="plan-sections">
+          <div class="plan-section"><div class="plan-section-title">🎯 Key Techniques</div><ul class="plan-list">${data.keyTechniques.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+          <div class="plan-section"><div class="plan-section-title">✅ Exam Tips</div><ul class="plan-list">${data.examTips.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+          <div class="plan-section"><div class="plan-section-title">📅 Weekly Plan</div><ul class="plan-list">${data.weeklyPlan.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+          <div class="plan-section"><div class="plan-section-title">📚 Resources</div><ul class="plan-list">${data.resources.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+        </div>`;
+      area.appendChild(plan);
+    });
+
+    if (!document.querySelector('.subject-plan-container.active') && userSubjects.length > 0) selectSubject(userSubjects[0].id);
+    updateModalOptions();
+  }
+
+  // ── Checklist ────────────────────────────────────────────────
+  function renderChecklist() { renderChecklistUI(); }
+
+  function renderChecklistUI() {
+    const grid = document.getElementById('cl-grid');
+    const groups = buildChecklistGroups(userSubjects);
+    grid.innerHTML = '';
+    let total = 0, done = 0;
+
+    groups.forEach(group => {
+      const custom = userCustomTasks[group.id] || [];
+      const allTasks = [...group.tasks, ...custom];
+      const doneCount = allTasks.filter((_, i) => weekState[`${group.id}__${i}`]).length;
+      total += allTasks.length; done += doneCount;
+
+      const g = document.createElement('div');
+      g.className = 'cl-group';
+      g.innerHTML = `
+        <div class="cl-group-header">
+          <div class="cl-group-title" style="color:${group.color}">${group.title}</div>
+          <div class="cl-group-count" id="gc-${group.id}">${doneCount}/${allTasks.length}</div>
+        </div>
+        <div id="gi-${group.id}"></div>
+        <div class="add-task-row">
+          <input class="add-task-input" placeholder="Add a task…" data-group="${group.id}" onkeydown="if(event.key==='Enter') inlineAdd(this)">
+          <button class="add-task-btn" onclick="inlineAdd(this.previousElementSibling)">+</button>
+        </div>`;
+
+      const wrap = g.querySelector(`#gi-${group.id}`);
+      allTasks.forEach((task, i) => {
+        const key = `${group.id}__${i}`;
+        const isDone = !!weekState[key];
+        const isCustom = i >= group.tasks.length;
+        const item = document.createElement('label');
+        item.className = 'check-item' + (isDone ? ' done' : '');
+        item.innerHTML = `<div class="check-box">✓</div><span class="check-label">${task}</span>${isCustom ? `<button class="check-delete">×</button>` : ''}`;
+        item.querySelector('.check-box').addEventListener('click', () => toggleTask(group.id, i, item));
+        if (isCustom) {
+          item.querySelector('.check-delete').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); deleteCustom(group.id, i - group.tasks.length); });
+        }
+        wrap.appendChild(item);
+      });
+      grid.appendChild(g);
+    });
+
+    updateProgressWith(done, total);
+  }
+
+  async function toggleTask(groupId, idx, item) {
+    const key = `${groupId}__${idx}`;
+    item.classList.toggle('done');
+    weekState[key] = item.classList.contains('done');
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(async () => {
+      await saveChecklistState(uid, weekKey, weekState);
+      const ind = document.getElementById('save-indicator');
+      ind.classList.add('show');
+      setTimeout(() => ind.classList.remove('show'), 2000);
+    }, 800);
+    updateProgressBar();
+  }
+
+  async function inlineAdd(input) {
+    const text = input.value.trim();
+    if (!text) return;
+    const gid = input.dataset.group;
+    if (!userCustomTasks[gid]) userCustomTasks[gid] = [];
+    userCustomTasks[gid].push(text);
+    await saveCustomTasks(uid, userCustomTasks);
+    input.value = '';
+    renderChecklistUI();
+  }
+
+  async function deleteCustom(groupId, idx) {
+    if (userCustomTasks[groupId]) { userCustomTasks[groupId].splice(idx, 1); await saveCustomTasks(uid, userCustomTasks); }
+    renderChecklistUI();
+  }
+
+  function updateProgressBar() {
+    const all = document.querySelectorAll('#cl-grid .check-item').length;
+    const dn  = document.querySelectorAll('#cl-grid .check-item.done').length;
+    updateProgressWith(dn, all);
+  }
+
+  function updateProgressWith(done, total) {
+    const pct = total > 0 ? Math.round((done/total)*100) : 0;
+    document.getElementById('cl-pct').textContent = pct + '%';
+    document.getElementById('cl-fill').style.width = pct + '%';
+  }
+
+  function updateOverviewStats() {
+    const groups = buildChecklistGroups(userSubjects);
+    let total = 0, done = 0;
+    groups.forEach(g => {
+      const custom = userCustomTasks[g.id] || [];
+      const all = g.tasks.length + custom.length;
+      const dn = (g.tasks.concat(custom)).filter((_, i) => weekState[`${g.id}__${i}`]).length;
+      total += all; done += dn;
+    });
+    const pct = total > 0 ? Math.round((done/total)*100) : 0;
+    const toTarget = Math.max(0, Math.ceil(total * 0.8) - done);
+    document.getElementById('ov-pct').textContent = pct + '%';
+    document.getElementById('ov-done').textContent = done;
+    document.getElementById('ov-left').textContent = toTarget;
+    document.getElementById('ov-pct-label').textContent = pct + '%';
+    document.getElementById('ov-progress-fill').style.width = pct + '%';
+    document.getElementById('ov-subj').textContent = userSubjects.length;
+  }
+
+  function openAddTaskModal() { updateModalOptions(); document.getElementById('modal-overlay').classList.add('open'); setTimeout(()=>document.getElementById('modal-task-text').focus(),50); }
+  function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); document.getElementById('modal-task-text').value=''; }
+  async function confirmAddTask() {
+    const text = document.getElementById('modal-task-text').value.trim();
+    const gid  = document.getElementById('modal-task-group').value;
+    if (!text) return;
+    if (!userCustomTasks[gid]) userCustomTasks[gid] = [];
+    userCustomTasks[gid].push(text);
+    await saveCustomTasks(uid, userCustomTasks);
+    closeModal(); renderChecklistUI();
+  }
+  async function confirmReset() {
+    if (!confirm('Reset this week\'s checklist ticks? Custom tasks and subjects will be kept.')) return;
+    weekState = {};
+    await saveChecklistState(uid, weekKey, weekState);
+    renderChecklistUI();
+  }
+
+  function updateModalOptions() {
+    const sel = document.getElementById('modal-task-group');
+    const base = BASE_CHECKLIST_GROUPS.map(g => `<option value="${g.id}">${g.title}</option>`);
+    const subj = userSubjects.map(s => `<option value="subj_${s.id}">📖 ${s.name}</option>`);
+    sel.innerHTML = [...base, ...subj].join('');
+  }
+</script>
+</body>
+</html>

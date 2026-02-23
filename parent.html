@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parent Portal · U16–U18 Cricket County</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .child-header {
+    background: linear-gradient(135deg, #0f2540, #0f2a1e);
+    border: 1px solid var(--slate); border-radius: 14px;
+    padding: 20px 22px; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .child-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--slate); border: 3px solid var(--green-light); display: flex; align-items: center; justify-content: center; font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 700; color: var(--gold); flex-shrink: 0; }
+  .child-name { font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 700; }
+  .child-meta { font-size: 12px; color: var(--mid); margin-top: 4px; }
+  .child-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+  .subject-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .subj-card { background: var(--navy-mid); border: 1px solid var(--slate); border-radius: var(--radius); padding: 14px; border-left: 3px solid; }
+  .subj-card-name { font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .subj-card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .subj-card-tag { background: rgba(255,255,255,0.07); color: var(--mid); border-radius: 3px; padding: 1px 6px; font-size: 9px; font-family: 'Oswald', sans-serif; letter-spacing: 0.3px; text-transform: uppercase; }
+
+  .checklist-readonly .check-item { cursor: default; pointer-events: none; }
+
+  .gap-section { margin-bottom: 24px; }
+  .gap-card { background: var(--navy-mid); border: 1px solid var(--slate); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 12px; }
+  .gap-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .gap-card-title { font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .gap-card-desc { font-size: 12px; color: var(--mid); line-height: 1.4; }
+  .gap-card.critical { border-left: 3px solid var(--red); }
+  .gap-card.warn { border-left: 3px solid var(--gold); }
+  .gap-card.ok { border-left: 3px solid var(--green-light); }
+
+  .no-child-state { text-align: center; padding: 60px 20px; }
+  .no-child-state .big { font-size: 56px; margin-bottom: 16px; }
+  .no-child-state h2 { font-family: 'Oswald', sans-serif; font-size: 20px; color: var(--gold); margin-bottom: 10px; }
+  .no-child-state p { font-size: 14px; color: var(--mid); line-height: 1.6; }
+
+  .refresh-btn { position: fixed; bottom: 24px; right: 24px; background: var(--green); color: white; border: none; border-radius: 50%; width: 52px; height: 52px; font-size: 22px; cursor: pointer; box-shadow: 0 4px 20px rgba(0,0,0,0.4); transition: var(--transition); display: flex; align-items: center; justify-content: center; }
+  .refresh-btn:hover { background: #3a8a67; transform: rotate(30deg); }
+  .last-updated { font-size: 11px; color: var(--mid); font-style: italic; text-align: center; margin-bottom: 12px; }
+
+  footer { text-align: center; padding: 20px; font-size: 11px; color: #3a4f6b; font-style: italic; border-top: 1px solid var(--slate); margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading-overlay" style="position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:16px">
+  <div class="spin-ring"></div>
+  <div style="font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:2px;color:var(--mid);text-transform:uppercase">Loading parent portal…</div>
+</div>
+
+<header class="site-header">
+  <div class="header-brand">
+    <div class="header-icon">👨‍👩‍👦</div>
+    <div>
+      <div class="header-title">U16–U18 <span>Cricket County</span></div>
+      <div class="header-sub">Parent Progress Portal</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="role-chip role-parent">Parent</span>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="avatar-placeholder" id="user-avatar">P</div>
+      <span style="font-family:'Oswald',sans-serif;font-size:13px" id="user-name">—</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="signOut()">Sign out</button>
+  </div>
+</header>
+
+<div class="main" id="main-content">
+
+  <!-- Not linked state -->
+  <div id="not-linked-state" class="no-child-state hidden">
+    <div class="big">🔗</div>
+    <h2>Not Yet Linked</h2>
+    <p>Your account hasn't been linked to a player yet.<br>Please ask your child's admin to link your account in the Admin Portal.</p>
+    <div style="margin-top:20px">
+      <button class="btn btn-primary" onclick="checkLink()">↻ Check Again</button>
+    </div>
+  </div>
+
+  <!-- Main dashboard (shown when linked) -->
+  <div id="dashboard" class="hidden">
+    <div id="last-updated-bar" class="last-updated"></div>
+
+    <!-- Child header card -->
+    <div class="child-header" id="child-header"></div>
+
+    <!-- Stats -->
+    <div class="stat-grid" id="parent-stats"></div>
+
+    <!-- Progress bar -->
+    <div style="background:var(--navy-mid);border:1px solid var(--slate);border-radius:var(--radius);padding:16px;margin-bottom:24px">
+      <div class="progress-row"><span>Weekly Checklist Completion</span><span id="p-pct">0%</span></div>
+      <div class="progress-bar" style="height:12px"><div class="progress-fill fill-gold" id="p-fill" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--mid);margin-top:8px;font-style:italic">Target: 80%+ per week to stay on track with both cricket and studies.</div>
+    </div>
+
+    <!-- Gap alerts -->
+    <div class="section-title">📋 Gap Analysis</div>
+    <div class="gap-section" id="gap-section"></div>
+
+    <!-- Checklist view (read-only) -->
+    <div class="section-title">✅ This Week's Checklist</div>
+    <div class="alert alert-gold" style="margin-bottom:16px">This is a read-only view of your child's checklist. Only your child can tick tasks from their portal.</div>
+    <div class="cl-grid checklist-readonly" id="parent-cl-grid" style="margin-bottom:24px"></div>
+
+    <!-- Subjects -->
+    <div class="section-title">📚 GCSE Subjects Being Tracked</div>
+    <div id="parent-subjects"></div>
+
+    <!-- Phase info -->
+    <div class="section-title">🏏 Current Training Phase</div>
+    <div id="parent-phase" style="margin-bottom:24px"></div>
+  </div>
+
+</div><!-- /main -->
+
+<button class="refresh-btn" onclick="refreshData()" title="Refresh">↻</button>
+
+<footer>U16–U18 Cricket County Players Portal · Parent View</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+<script>
+  initFirebase();
+  let parentUser, linkedPlayerId, unsubChecklist, unsubSubjects;
+
+  onAuthReady(async (user, role) => {
+    if (!user) { window.location.href = 'index.html'; return; }
+    if (role === 'admin')  { window.location.href = 'admin.html';  return; }
+    if (role === 'player') { window.location.href = 'player.html'; return; }
+
+    parentUser = user;
+    document.getElementById('user-name').textContent = user.displayName || user.email.split('@')[0];
+    const av = document.getElementById('user-avatar');
+    if (user.photoURL) { av.innerHTML = `<img class="avatar" src="${user.photoURL}" alt="">`; }
+    else { av.textContent = (user.displayName || 'P')[0].toUpperCase(); }
+
+    const userData = await getUser(user.uid);
+    linkedPlayerId = userData?.linkedPlayerId || null;
+
+    document.getElementById('loading-overlay').style.display = 'none';
+    if (!linkedPlayerId) {
+      document.getElementById('not-linked-state').classList.remove('hidden');
+    } else {
+      document.getElementById('dashboard').classList.remove('hidden');
+      await loadChildData();
+    }
+  });
+
+  async function checkLink() {
+    const userData = await getUser(parentUser.uid);
+    linkedPlayerId = userData?.linkedPlayerId || null;
+    if (linkedPlayerId) {
+      document.getElementById('not-linked-state').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      await loadChildData();
+    } else {
+      alert('Still not linked. Please ask your admin to link your account.');
+    }
+  }
+
+  async function loadChildData() {
+    const weekKey = getWeekKey();
+
+    // Unsubscribe old listeners
+    if (unsubChecklist) unsubChecklist();
+    if (unsubSubjects)  unsubSubjects();
+
+    // Get player
+    const player = await getUser(linkedPlayerId);
+    if (!player) return;
+
+    renderChildHeader(player);
+    renderPhaseInfo(player.phase || 1);
+
+    // Real-time checklist
+    unsubChecklist = listenChecklistState(linkedPlayerId, weekKey, state => {
+      renderChecklistReadOnly(state, []);
+      updateParentStats(state, player);
+    });
+
+    // Real-time subjects
+    unsubSubjects = listenSubjects(linkedPlayerId, subjects => {
+      renderSubjectsSection(subjects);
+      // Also re-render checklist with updated subjects for groups
+      db.collection('checklists').doc(`${linkedPlayerId}_${weekKey}`).get().then(snap => {
+        const state = snap.exists ? (snap.data().state || {}) : {};
+        renderChecklistReadOnly(state, subjects);
+        updateParentStats(state, player, subjects);
+      });
+    });
+
+    document.getElementById('last-updated-bar').textContent = `Last refreshed: ${new Date().toLocaleTimeString('en-GB')}`;
+  }
+
+  function refreshData() { loadChildData(); }
+
+  function renderChildHeader(player) {
+    const phase  = APP_META.phases.find(p => p.id === (player.phase || 1));
+    const initial = (player.name || '?')[0].toUpperCase();
+    document.getElementById('child-header').innerHTML = `
+      <div class="child-avatar">${initial}</div>
+      <div style="flex:1">
+        <div class="child-name">${player.name || '—'}</div>
+        <div class="child-meta">${player.email} · Member since ${fmtDate(player.createdAt?.toDate?.())}</div>
+        <div class="child-badges">${getPhaseBadge(player.phase || 1)}<span class="role-chip role-player" style="font-size:10px">Player</span></div>
+      </div>`;
+  }
+
+  function updateParentStats(state, player, subjects) {
+    const groups = buildChecklistGroups(subjects || []);
+    let total = 0, done = 0;
+    groups.forEach(g => {
+      total += g.tasks.length;
+      done  += g.tasks.filter((_, i) => state[`${g.id}__${i}`]).length;
+    });
+    const pct     = total > 0 ? Math.round((done/total)*100) : 0;
+    const toTarget = Math.max(0, Math.ceil(total * 0.8) - done);
+
+    document.getElementById('p-pct').textContent = pct + '%';
+    document.getElementById('p-fill').style.width = pct + '%';
+
+    document.getElementById('parent-stats').innerHTML = `
+      <div class="stat-box gold-top"><div class="stat-num" style="color:${pct>=80?'#52b788':pct>=60?'#c8a84b':'#e87c82'}">${pct}%</div><div class="stat-label">Week Completion</div></div>
+      <div class="stat-box green-top"><div class="stat-num">${done}</div><div class="stat-label">Tasks Done</div></div>
+      <div class="stat-box red-top"><div class="stat-num">${toTarget}</div><div class="stat-label">To Hit 80%</div></div>
+      <div class="stat-box purple-top"><div class="stat-num">${(subjects||[]).length}</div><div class="stat-label">Subjects</div></div>`;
+
+    renderGapAnalysis(pct, state, groups);
+  }
+
+  function renderGapAnalysis(pct, state, groups) {
+    const el = document.getElementById('gap-section');
+    el.innerHTML = '';
+    const gaps = [];
+
+    if (pct >= 80) {
+      gaps.push({ type:'ok', icon:'✅', title:'On Track', desc:`${pct}% completion this week — above the 80% target. Keep it up!` });
+    } else if (pct >= 60) {
+      gaps.push({ type:'warn', icon:'⚠️', title:'Falling Behind', desc:`${pct}% completion — below the 80% target. Encourage a focused session this week.` });
+    } else {
+      gaps.push({ type:'critical', icon:'🚨', title:'Gap Alert — Urgent', desc:`${pct}% completion — significantly below target. A conversation may be needed.` });
+    }
+
+    // Subject-specific gaps
+    const cricketDone  = Object.entries(state).filter(([k,v]) => k.startsWith('cricket') && v).length;
+    const studyDone    = Object.entries(state).filter(([k,v]) => (k.startsWith('english') || k.startsWith('subj_')) && v).length;
+    const cricketTotal = (groups.find(g => g.id==='cricket')?.tasks.length) || 6;
+    const studyTotal   = (groups.filter(g => g.id!=='cricket'&&g.id!=='physical'&&g.id!=='mental').reduce((a,g) => a + g.tasks.length, 0)) || 6;
+
+    if (cricketDone < cricketTotal * 0.5 && cricketTotal > 0) {
+      gaps.push({ type:'warn', icon:'🏏', title:'Cricket Tasks Behind', desc:`Only ${cricketDone} of ${cricketTotal} cricket tasks completed. Batting drills, academy, and visualisation may need attention.` });
+    }
+    if (studyDone < studyTotal * 0.5 && studyTotal > 0) {
+      gaps.push({ type:'warn', icon:'📚', title:'Study Tasks Behind', desc:`Only ${studyDone} study tasks completed. GCSE revision and past paper practice are falling behind.` });
+    }
+    if (Object.keys(state).length === 0) {
+      gaps.push({ type:'warn', icon:'📋', title:'No Tasks Started', desc:`Your child hasn't ticked any tasks this week yet. Gentle encouragement to open the portal today would help.` });
+    }
+
+    gaps.forEach(g => {
+      const card = document.createElement('div');
+      card.className = `gap-card ${g.type}`;
+      card.innerHTML = `<div class="gap-icon">${g.icon}</div><div><div class="gap-card-title">${g.title}</div><div class="gap-card-desc">${g.desc}</div></div>`;
+      el.appendChild(card);
+    });
+  }
+
+  function renderChecklistReadOnly(state, subjects) {
+    const grid   = document.getElementById('parent-cl-grid');
+    const groups = buildChecklistGroups(subjects);
+    grid.innerHTML = '';
+    let total = 0, done = 0;
+
+    groups.forEach(group => {
+      const doneCount = group.tasks.filter((_, i) => state[`${group.id}__${i}`]).length;
+      total += group.tasks.length; done += doneCount;
+
+      const g = document.createElement('div');
+      g.className = 'cl-group';
+      g.innerHTML = `
+        <div class="cl-group-header">
+          <div class="cl-group-title" style="color:${group.color}">${group.title}</div>
+          <div class="cl-group-count">${doneCount}/${group.tasks.length}</div>
+        </div>
+        <div>${group.tasks.map((task, i) => {
+          const isDone = !!state[`${group.id}__${i}`];
+          return `<div class="check-item ${isDone?'done':''}"><div class="check-box">${isDone?'✓':''}</div><span class="check-label">${task}</span></div>`;
+        }).join('')}</div>`;
+      grid.appendChild(g);
+    });
+  }
+
+  function renderSubjectsSection(subjects) {
+    const el = document.getElementById('parent-subjects');
+    if (!subjects || subjects.length === 0) {
+      el.innerHTML = '<div style="color:var(--mid);font-style:italic;font-size:13px;margin-bottom:24px">No subjects added yet. Your child adds subjects from their player portal.</div>';
+      return;
+    }
+    el.innerHTML = `<div class="subject-overview">${subjects.map(s => {
+      const data = getSubjectData(s.name);
+      return `<div class="subj-card" style="border-color:${s.color}">
+        <div class="subj-card-name" style="color:${s.color}">${data.emoji} ${s.name}</div>
+        <div style="font-size:11px;color:var(--mid);margin-top:2px">${data.overview.substring(0,80)}…</div>
+        <div class="subj-card-tags">${data.tags.map(t=>`<span class="subj-card-tag">${t}</span>`).join('')}</div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  function renderPhaseInfo(phase) {
+    const p = APP_META.phases.find(x => x.id === phase) || APP_META.phases[0];
+    const descriptions = {
+      1: 'Building habits and consistency. Equal split between cricket training and GCSE revision. 45 mins daily.',
+      2: 'Shifting to 60/40 study focus. Cricket sessions become sharper and more targeted as exams approach.',
+      3: 'Exams are primary. Cricket is used as mental release and cognitive performance tool. Physical activity continues daily.',
+      4: 'GCSE exams complete. Full focus on cricket season. Trusting the preparation and playing with confidence.'
+    };
+    document.getElementById('parent-phase').innerHTML = `
+      <div style="background:var(--navy-mid);border:1px solid var(--slate);border-radius:var(--radius);padding:18px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">${getPhaseBadge(phase)}<span style="font-family:'Oswald',sans-serif;font-size:16px">${p.dates}</span></div>
+        <div style="font-size:13px;color:#c8d0de;line-height:1.6">${descriptions[phase] || ''}</div>
+        <div class="alert alert-gold" style="margin-top:12px;margin-bottom:0">Your child updates their phase from their player portal as the season progresses.</div>
+      </div>`;
+  }
+</script>
+</body>
+</html>

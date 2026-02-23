@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Portal · U16–U18 Cricket County</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .user-row-card { background: var(--navy-mid); border: 1px solid var(--slate); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; transition: border-color 0.2s; }
+  .user-row-card:hover { border-color: rgba(200,168,75,0.3); }
+  .user-row-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .user-row-meta { flex: 1; min-width: 160px; }
+  .user-row-name { font-family: 'Oswald', sans-serif; font-size: 15px; font-weight: 600; }
+  .user-row-email { font-size: 11px; color: var(--mid); margin-top: 2px; }
+  .user-row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .user-row-progress { margin-top: 10px; }
+  .player-detail { background: rgba(255,255,255,0.02); border-radius: var(--radius-sm); padding: 10px 14px; margin-top: 10px; display: none; border: 1px solid var(--slate); }
+  .player-detail.open { display: block; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .detail-box { background: var(--navy-mid); border-radius: var(--radius-sm); padding: 10px; text-align: center; border: 1px solid var(--slate); }
+  .detail-num { font-family: 'Oswald', sans-serif; font-size: 24px; font-weight: 700; }
+  .detail-label { font-family: 'Oswald', sans-serif; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--mid); margin-top: 3px; }
+  .gap-list { list-style: none; }
+  .gap-list li { font-size: 12px; padding: 3px 0; display: flex; align-items: center; gap: 6px; color: #c8d0de; }
+  .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+  .filter-chip { font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; padding: 5px 14px; border-radius: 12px; border: 1px solid var(--slate); color: var(--mid); background: var(--navy-mid); cursor: pointer; transition: var(--transition); }
+  .filter-chip:hover { border-color: var(--gold); color: var(--cream); }
+  .filter-chip.active { border-color: var(--gold); color: var(--gold); background: rgba(200,168,75,0.1); }
+  .search-box { flex: 1; max-width: 300px; }
+  .team-chart { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; margin-bottom: 20px; }
+  .chart-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .chart-bar-outer { width: 100%; height: 80px; background: var(--slate); border-radius: 4px; display: flex; align-items: flex-end; overflow: hidden; }
+  .chart-bar-inner { width: 100%; border-radius: 4px; transition: height 0.5s ease; }
+  .chart-name { font-family: 'Oswald', sans-serif; font-size: 9px; text-align: center; color: var(--mid); letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80px; }
+  .chart-pct { font-family: 'Oswald', sans-serif; font-size: 11px; color: var(--cream); }
+  .link-modal-select { width: 100%; background: #0b1f3a; border: 1px solid var(--slate); color: var(--cream); border-radius: var(--radius-sm); padding: 10px 12px; font-family: 'Source Serif 4', serif; font-size: 13px; outline: none; margin-bottom: 14px; cursor: pointer; }
+  .role-select { background: #0b1f3a; border: 1px solid var(--slate); color: var(--cream); border-radius: var(--radius-sm); padding: 5px 8px; font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: 0.5px; cursor: pointer; outline: none; }
+
+  footer { text-align: center; padding: 20px; font-size: 11px; color: #3a4f6b; font-style: italic; border-top: 1px solid var(--slate); margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading-overlay" style="position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:16px">
+  <div class="spin-ring"></div>
+  <div style="font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:2px;color:var(--mid);text-transform:uppercase">Loading admin portal…</div>
+</div>
+
+<header class="site-header">
+  <div class="header-brand">
+    <div class="header-icon">⚙️</div>
+    <div>
+      <div class="header-title">U16–U18 <span>Cricket County</span></div>
+      <div class="header-sub">Admin Portal</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="role-chip role-admin">Admin</span>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="avatar-placeholder" id="user-avatar">A</div>
+      <span style="font-family:'Oswald',sans-serif;font-size:13px" id="user-name">—</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="refreshData()">↻ Refresh</button>
+    <button class="btn btn-ghost btn-sm" onclick="signOut()">Sign out</button>
+  </div>
+</header>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" onclick="showTab('overview',this)">Overview<small>Team Dashboard</small></button>
+  <button class="tab-btn" onclick="showTab('players',this)">Players<small>Manage</small></button>
+  <button class="tab-btn" onclick="showTab('parents',this)">Parents<small>Link & Manage</small></button>
+  <button class="tab-btn" onclick="showTab('gaps',this)">Gap Alerts<small>At-Risk Players</small></button>
+</nav>
+
+<div class="main">
+
+  <!-- ── OVERVIEW ── -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="stat-grid" id="overview-stats">
+      <div class="stat-box gold-top"><div class="stat-num" id="st-total">—</div><div class="stat-label">Total Users</div></div>
+      <div class="stat-box green-top"><div class="stat-num" id="st-players">—</div><div class="stat-label">Players</div></div>
+      <div class="stat-box purple-top"><div class="stat-num" id="st-parents">—</div><div class="stat-label">Parents</div></div>
+      <div class="stat-box red-top"><div class="stat-num" id="st-alerts">—</div><div class="stat-label">Gap Alerts</div><div class="stat-sub">below 60%</div></div>
+    </div>
+
+    <div class="section-title">Team Progress This Week</div>
+    <div style="background:var(--navy-mid);border:1px solid var(--slate);border-radius:var(--radius);padding:16px;margin-bottom:24px">
+      <div class="progress-row" style="margin-bottom:8px"><span>Team Average Completion</span><span id="team-avg">—</span></div>
+      <div class="progress-bar" style="height:14px"><div class="progress-fill fill-gold" id="team-avg-fill" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--mid);margin-top:8px;font-style:italic">Target: All players above 80%. Players below 60% trigger gap alerts.</div>
+    </div>
+
+    <div class="section-title">Player Completion Chart</div>
+    <div class="team-chart" id="team-chart">
+      <div class="spinner"><div class="spin-ring"></div><div class="spinner-text">Loading…</div></div>
+    </div>
+  </div>
+
+  <!-- ── PLAYERS ── -->
+  <div class="tab-panel" id="tab-players">
+    <div class="filter-bar">
+      <input class="form-input search-box" id="player-search" placeholder="Search by name or email…" oninput="filterPlayers()">
+      <div class="filter-chip active" onclick="setFilter('all',this)">All</div>
+      <div class="filter-chip" onclick="setFilter('player',this)">Players</div>
+      <div class="filter-chip" onclick="setFilter('parent',this)">Parents</div>
+      <div class="filter-chip" onclick="setFilter('admin',this)">Admins</div>
+    </div>
+    <div id="player-list">
+      <div class="spinner"><div class="spin-ring"></div><div class="spinner-text">Loading users…</div></div>
+    </div>
+  </div>
+
+  <!-- ── PARENTS ── -->
+  <div class="tab-panel" id="tab-parents">
+    <div class="alert alert-gold">💡 Parents sign in with Google and automatically get the 'player' role. Promote them to 'parent' below, then link them to their child's account so they can see their child's dashboard.</div>
+    <div id="parent-link-list">
+      <div class="spinner"><div class="spin-ring"></div><div class="spinner-text">Loading…</div></div>
+    </div>
+  </div>
+
+  <!-- ── GAP ALERTS ── -->
+  <div class="tab-panel" id="tab-gaps">
+    <div class="alert alert-red">⚠ Players listed here have completed less than 60% of their weekly checklist. Consider reaching out to them or notifying their parents.</div>
+    <div id="gap-list-container">
+      <div class="spinner"><div class="spin-ring"></div><div class="spinner-text">Checking player progress…</div></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<footer>U16–U18 Cricket County Players Portal · Admin Console</footer>
+
+<!-- Link parent modal -->
+<div class="modal-overlay" id="link-modal" onclick="if(event.target===this)closeLinkModal()">
+  <div class="modal-box">
+    <div class="modal-title">🔗 Link Parent to Player</div>
+    <p style="font-size:13px;color:var(--mid);margin-bottom:18px">Select which player this parent is linked to. They'll see their child's live progress in the parent portal.</p>
+    <label class="form-label">Parent</label>
+    <div id="link-parent-display" style="font-family:'Oswald',sans-serif;font-size:14px;color:var(--cream);margin-bottom:14px">—</div>
+    <label class="form-label">Link to Player</label>
+    <select class="link-modal-select" id="link-player-select"></select>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeLinkModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmLink()">Save Link</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+<script>
+  initFirebase();
+  let allUsers = [], allSummaries = [], currentFilter = 'all', linkingParentUid = null;
+
+  onAuthReady(async (user, role) => {
+    if (!user) { window.location.href = 'index.html'; return; }
+    if (role !== 'admin') { routeByRole(role); return; }
+
+    document.getElementById('user-name').textContent = user.displayName || user.email.split('@')[0];
+    const av = document.getElementById('user-avatar');
+    if (user.photoURL) { av.innerHTML = `<img class="avatar" src="${user.photoURL}" alt="">`; }
+    else { av.textContent = (user.displayName || 'A')[0].toUpperCase(); }
+
+    await loadAllData();
+    document.getElementById('loading-overlay').style.display = 'none';
+  });
+
+  async function loadAllData() {
+    allUsers     = await getAllUsers();
+    allSummaries = await getAllPlayerSummaries();
+    renderOverview();
+    renderPlayerList();
+    renderParentList();
+    renderGapAlerts();
+  }
+
+  function refreshData() { document.getElementById('loading-overlay').style.display = 'flex'; loadAllData().then(() => document.getElementById('loading-overlay').style.display = 'none'); }
+
+  function showTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // ── Overview ────────────────────────────────────────────────
+  function renderOverview() {
+    const players = allUsers.filter(u => u.role === 'player');
+    const parents = allUsers.filter(u => u.role === 'parent');
+    const alerts  = allSummaries.filter(s => s.pct < 60).length;
+    document.getElementById('st-total').textContent   = allUsers.length;
+    document.getElementById('st-players').textContent = players.length;
+    document.getElementById('st-parents').textContent = parents.length;
+    document.getElementById('st-alerts').textContent  = alerts;
+
+    const avg = allSummaries.length > 0 ? Math.round(allSummaries.reduce((a,s) => a + s.pct, 0) / allSummaries.length) : 0;
+    document.getElementById('team-avg').textContent = avg + '%';
+    document.getElementById('team-avg-fill').style.width = avg + '%';
+
+    // Chart
+    const chart = document.getElementById('team-chart');
+    chart.innerHTML = '';
+    if (allSummaries.length === 0) { chart.innerHTML = '<div style="color:var(--mid);font-style:italic;font-size:13px">No player data yet.</div>'; return; }
+    allSummaries.forEach(s => {
+      const pct = s.pct;
+      const color = pct >= 80 ? '#52b788' : pct >= 60 ? '#c8a84b' : '#e87c82';
+      const name  = s.user?.name?.split(' ')[0] || '?';
+      const wrap  = document.createElement('div');
+      wrap.className = 'chart-bar-wrap';
+      wrap.innerHTML = `
+        <div class="chart-pct">${pct}%</div>
+        <div class="chart-bar-outer">
+          <div class="chart-bar-inner" style="height:${Math.max(4,pct)}%;background:${color}"></div>
+        </div>
+        <div class="chart-name" title="${s.user?.name || '?'}">${name}</div>`;
+      chart.appendChild(wrap);
+    });
+  }
+
+  // ── Player list ─────────────────────────────────────────────
+  function setFilter(f, chip) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    filterPlayers();
+  }
+
+  function filterPlayers() {
+    const q = (document.getElementById('player-search').value || '').toLowerCase();
+    let filtered = allUsers;
+    if (currentFilter !== 'all') filtered = filtered.filter(u => u.role === currentFilter);
+    if (q) filtered = filtered.filter(u => (u.name||'').toLowerCase().includes(q) || (u.email||'').toLowerCase().includes(q));
+    renderUserCards(filtered, document.getElementById('player-list'));
+  }
+
+  function renderUserCards(users, container) {
+    container.innerHTML = '';
+    if (users.length === 0) { container.innerHTML = '<div style="color:var(--mid);font-style:italic;padding:20px;text-align:center">No users found.</div>'; return; }
+
+    users.forEach(u => {
+      const summary = allSummaries.find(s => s.user?.id === u.id || s.user?.uid === u.id);
+      const pct     = summary?.pct ?? null;
+      const initial = (u.name || u.email || '?')[0].toUpperCase();
+
+      const card = document.createElement('div');
+      card.className = 'user-row-card';
+      card.innerHTML = `
+        <div class="user-row-top">
+          <div class="avatar-placeholder">${u.photoURL ? `<img class="avatar" src="${u.photoURL}" alt="">` : initial}</div>
+          <div class="user-row-meta">
+            <div class="user-row-name">${u.name || '—'}</div>
+            <div class="user-row-email">${u.email || '—'} · Last seen: ${fmtRelative(u.lastSeen?.toDate?.())}</div>
+          </div>
+          <div class="user-row-actions">
+            ${getPhaseBadge(u.phase || 1)}
+            <select class="role-select" onchange="changeRole('${u.id}', this.value)" title="Change role">
+              ${['player','parent','admin'].map(r => `<option value="${r}" ${u.role===r?'selected':''}>${r.charAt(0).toUpperCase()+r.slice(1)}</option>`).join('')}
+            </select>
+            ${u.role === 'player' && pct !== null ? getGapPill(pct) : ''}
+            ${u.role === 'player' ? `<button class="btn btn-ghost btn-sm" onclick="toggleDetail('${u.id}')">Details ▾</button>` : ''}
+          </div>
+        </div>
+        ${u.role === 'player' && pct !== null ? `
+        <div class="user-row-progress">
+          <div class="progress-row" style="font-size:11px"><span>Week completion</span><span>${pct}%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${pct>=80?'#52b788':pct>=60?'#c8a84b':'#e87c82'}"></div></div>
+        </div>` : ''}
+        <div class="player-detail" id="detail-${u.id}">
+          ${renderDetailContent(u, summary)}
+        </div>`;
+      container.appendChild(card);
+    });
+  }
+
+  function renderDetailContent(u, summary) {
+    if (!summary) return '<div style="color:var(--mid);font-size:12px;font-style:italic">No data yet for this player.</div>';
+    const subjectNames = (summary.subjects || []).map(s => s.name).join(', ') || 'None added';
+    const gapHtml = summary.gaps.length === 0 
+      ? '<li><span style="color:var(--green-light)">✓ No gaps detected</span></li>'
+      : summary.gaps.map(g => `<li><span class="gap-pill ${g.type === 'critical' ? 'gap-alert' : 'gap-warn'}">${g.type === 'critical' ? '✗' : '⚠'} ${g.msg}</span></li>`).join('');
+    return `
+      <div class="detail-grid">
+        <div class="detail-box"><div class="detail-num" style="color:#52b788">${summary.pct}%</div><div class="detail-label">Completion</div></div>
+        <div class="detail-box"><div class="detail-num">${summary.doneItems}</div><div class="detail-label">Done</div></div>
+        <div class="detail-box"><div class="detail-num">${summary.totalItems}</div><div class="detail-label">Total Tasks</div></div>
+        <div class="detail-box"><div class="detail-num">${summary.subjects.length}</div><div class="detail-label">Subjects</div></div>
+      </div>
+      <div style="font-size:12px;color:var(--mid);margin-bottom:6px"><strong style="color:var(--cream)">Subjects:</strong> ${subjectNames}</div>
+      <div style="font-size:12px;color:var(--mid);margin-bottom:8px"><strong style="color:var(--cream)">Week key:</strong> ${summary.weekKey}</div>
+      <div class="section-title" style="font-size:12px;margin-bottom:6px">Gap Analysis</div>
+      <ul class="gap-list">${gapHtml}</ul>`;
+  }
+
+  function toggleDetail(uid) {
+    const el = document.getElementById('detail-' + uid);
+    if (el) el.classList.toggle('open');
+  }
+
+  async function changeRole(uid, role) {
+    await updateUserRole(uid, role);
+    allUsers = await getAllUsers();
+    filterPlayers();
+    renderParentList();
+  }
+
+  // ── Parent list ─────────────────────────────────────────────
+  function renderParentList() {
+    const parents   = allUsers.filter(u => u.role === 'parent');
+    const players   = allUsers.filter(u => u.role === 'player');
+    const container = document.getElementById('parent-link-list');
+    container.innerHTML = '';
+
+    if (parents.length === 0) {
+      container.innerHTML = '<div style="color:var(--mid);font-style:italic;padding:20px;text-align:center">No parent accounts yet. Parents sign in with Google, then you promote them to the parent role above.</div>';
+      return;
+    }
+
+    parents.forEach(p => {
+      const linkedPlayer = players.find(pl => pl.id === p.linkedPlayerId);
+      const card = document.createElement('div');
+      card.className = 'user-row-card';
+      card.innerHTML = `
+        <div class="user-row-top">
+          <div class="avatar-placeholder">${p.photoURL ? `<img class="avatar" src="${p.photoURL}" alt="">` : (p.name||'P')[0].toUpperCase()}</div>
+          <div class="user-row-meta">
+            <div class="user-row-name">${p.name || '—'}</div>
+            <div class="user-row-email">${p.email}</div>
+          </div>
+          <div class="user-row-actions">
+            <span class="role-chip role-parent">Parent</span>
+            ${linkedPlayer
+              ? `<span class="gap-pill gap-ok">✓ Linked: ${linkedPlayer.name}</span>`
+              : `<span class="gap-pill gap-warn">⚠ Not linked</span>`}
+            <button class="btn btn-primary btn-sm" onclick="openLinkModal('${p.id}','${p.name || p.email}')">
+              ${linkedPlayer ? '🔗 Re-link' : '🔗 Link Player'}
+            </button>
+          </div>
+        </div>`;
+      container.appendChild(card);
+    });
+  }
+
+  function openLinkModal(parentUid, parentName) {
+    linkingParentUid = parentUid;
+    document.getElementById('link-parent-display').textContent = parentName;
+    const sel = document.getElementById('link-player-select');
+    const players = allUsers.filter(u => u.role === 'player');
+    sel.innerHTML = players.map(p => `<option value="${p.id}">${p.name || p.email}</option>`).join('');
+    document.getElementById('link-modal').classList.add('open');
+  }
+  function closeLinkModal() { document.getElementById('link-modal').classList.remove('open'); linkingParentUid = null; }
+  async function confirmLink() {
+    const playerUid = document.getElementById('link-player-select').value;
+    if (!linkingParentUid || !playerUid) return;
+    await linkParentToPlayer(linkingParentUid, playerUid);
+    closeLinkModal();
+    allUsers = await getAllUsers();
+    renderParentList();
+  }
+
+  // ── Gap Alerts ──────────────────────────────────────────────
+  function renderGapAlerts() {
+    const container = document.getElementById('gap-list-container');
+    const atRisk    = allSummaries.filter(s => s.pct < 60);
+    container.innerHTML = '';
+
+    if (atRisk.length === 0) {
+      container.innerHTML = '<div class="alert alert-green">✓ Great news — all players are above 60% completion this week. No gap alerts.</div>';
+      return;
+    }
+
+    atRisk.sort((a,b) => a.pct - b.pct).forEach(s => {
+      const u    = s.user || {};
+      const card = document.createElement('div');
+      card.className = 'user-row-card';
+      card.style.borderLeft = '3px solid var(--red)';
+      card.innerHTML = `
+        <div class="user-row-top">
+          <div class="avatar-placeholder" style="border-color:var(--red)">${(u.name||'?')[0].toUpperCase()}</div>
+          <div class="user-row-meta">
+            <div class="user-row-name">${u.name || '—'}</div>
+            <div class="user-row-email">${u.email || '—'} · Last seen: ${fmtRelative(s.lastSeen)}</div>
+          </div>
+          <div class="user-row-actions">
+            ${getPhaseBadge(s.phase)}
+            ${getGapPill(s.pct)}
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="progress-row" style="font-size:11px"><span>Week completion</span><span>${s.pct}%</span></div>
+          <div class="progress-bar"><div class="progress-fill fill-red" style="width:${s.pct}%"></div></div>
+        </div>
+        <div style="margin-top:10px">
+          <ul class="gap-list">${s.gaps.map(g => `<li><span class="gap-pill ${g.type === 'critical' ? 'gap-alert' : 'gap-warn'}">${g.type === 'critical' ? '✗' : '⚠'} ${g.msg}</span></li>`).join('')}</ul>
+        </div>`;
+      container.appendChild(card);
+    });
+  }
+</script>
+</body>
+</html>

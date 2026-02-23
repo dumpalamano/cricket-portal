@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>U16–U18 Cricket County Players Portal</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+
+  .login-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 40px 20px;
+    background: radial-gradient(ellipse at 20% 50%, rgba(44,106,79,0.15) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(200,168,75,0.08) 0%, transparent 50%),
+                var(--navy);
+  }
+
+  .login-card {
+    background: var(--navy-mid);
+    border: 1px solid var(--slate);
+    border-radius: 16px;
+    padding: 48px 40px;
+    max-width: 460px; width: 100%;
+    box-shadow: 0 8px 48px rgba(0,0,0,0.4);
+    text-align: center;
+    animation: fadeUp 0.5s ease;
+  }
+
+  .login-logo { font-size: 64px; margin-bottom: 8px; }
+  .login-badge {
+    background: var(--gold); color: var(--navy);
+    font-family: 'Oswald', sans-serif; font-size: 10px; font-weight: 700;
+    letter-spacing: 3px; padding: 5px 14px; border-radius: 2px;
+    text-transform: uppercase; display: inline-block; margin-bottom: 20px;
+  }
+  .login-title {
+    font-family: 'Oswald', sans-serif; font-size: 28px; font-weight: 700;
+    line-height: 1.2; margin-bottom: 6px;
+  }
+  .login-title span { color: var(--gold); }
+  .login-sub {
+    font-size: 14px; color: var(--mid); font-style: italic;
+    margin-bottom: 36px; line-height: 1.5;
+  }
+
+  .divider { display: flex; align-items: center; gap: 12px; margin: 28px 0; }
+  .divider-line { flex: 1; height: 1px; background: var(--slate); }
+  .divider-text { font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: 1px; color: var(--mid); text-transform: uppercase; }
+
+  .feature-list { text-align: left; margin-bottom: 32px; }
+  .feature-item { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(42,63,95,0.5); }
+  .feature-item:last-child { border-bottom: none; }
+  .feature-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .feature-text { font-size: 13px; color: var(--cream); line-height: 1.4; }
+  .feature-text strong { color: var(--gold); font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: 0.5px; display: block; margin-bottom: 1px; }
+
+  .google-btn-wrap { display: flex; justify-content: center; }
+  .btn-google { font-size: 15px; padding: 14px 32px; border-radius: 8px; font-weight: 700; }
+
+  .login-footer {
+    margin-top: 24px; font-size: 11px; color: var(--mid); line-height: 1.6;
+  }
+  .login-footer a { color: var(--gold); text-decoration: none; }
+
+  .error-msg {
+    background: rgba(193,18,31,0.15); border: 1px solid rgba(193,18,31,0.4);
+    border-radius: var(--radius-sm); padding: 10px 14px; margin-top: 16px;
+    font-size: 13px; color: var(--red); display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  .loading-overlay {
+    position: fixed; inset: 0; background: var(--navy);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; flex-direction: column; gap: 16px;
+  }
+  .loading-title { font-family: 'Oswald', sans-serif; font-size: 14px; letter-spacing: 2px; color: var(--mid); text-transform: uppercase; }
+
+  footer.site-footer {
+    text-align: center; padding: 16px; font-size: 11px; color: #3a4f6b;
+    border-top: 1px solid var(--slate);
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading state while Firebase checks auth -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spin-ring"></div>
+  <div class="loading-title">Loading…</div>
+</div>
+
+<div class="login-wrap" id="login-wrap" style="display:none">
+  <div class="login-card">
+    <div class="login-logo">🏏</div>
+    <div class="login-badge">County Cricket</div>
+    <h1 class="login-title">U16–U18 Cricket<br><span>County Players Portal</span></h1>
+    <p class="login-sub">Balance your cricket season preparation and GCSE revision — all in one place. For players, parents, and coaches.</p>
+
+    <div class="feature-list">
+      <div class="feature-item">
+        <div class="feature-icon">🏏</div>
+        <div class="feature-text">
+          <strong>Players</strong>
+          Phased training plans, subject study plans, weekly checklist, mental performance tools
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">👨‍👩‍👦</div>
+        <div class="feature-text">
+          <strong>Parents</strong>
+          Live progress tracking, gap alerts, subject overview, cricket phase status
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">⚙️</div>
+        <div class="feature-text">
+          <strong>Admin</strong>
+          Manage all players, assign roles, link parents, view team-wide progress
+        </div>
+      </div>
+    </div>
+
+    <div class="google-btn-wrap">
+      <button class="btn-google" id="sign-in-btn" onclick="handleSignIn()">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+        Sign in with Google
+      </button>
+    </div>
+
+    <div class="error-msg" id="error-msg"></div>
+
+    <div class="login-footer">
+      By signing in you agree to use this portal for cricket & study tracking.<br>
+      Questions? Contact your team admin.
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">U16–U18 Cricket County Players Portal · Built for county cricket academy players</footer>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+<script>
+  initFirebase();
+
+  // Check if already signed in
+  onAuthReady(async (user, role) => {
+    document.getElementById('loading-overlay').style.display = 'none';
+    if (user && role) {
+      routeByRole(role);
+    } else {
+      document.getElementById('login-wrap').style.display = 'flex';
+    }
+  });
+
+  async function handleSignIn() {
+    const btn = document.getElementById('sign-in-btn');
+    const err = document.getElementById('error-msg');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spin-ring" style="width:20px;height:20px;border-width:2px"></div> Signing in…';
+    err.classList.remove('visible');
+    try {
+      await signInWithGoogle();
+      // onAuthReady will fire and route the user
+    } catch(e) {
+      err.textContent = 'Sign-in failed: ' + (e.message || 'Unknown error. Please try again.');
+      err.classList.add('visible');
+      btn.disabled = false;
+      btn.innerHTML = '<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"> Sign in with Google';
+    }
+  }
+</script>
+</body>
+</html>
